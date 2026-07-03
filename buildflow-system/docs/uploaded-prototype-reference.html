@@ -1,0 +1,721 @@
+
+<h2 class="sr-only">Construction Materials Delivery System — full workflow app with Contractor, Supplier, Dispatcher, and Truck Driver roles</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); background: var(--color-background-tertiary); color: var(--color-text-primary); }
+.app { display: flex; height: 100vh; min-height: 600px; overflow: hidden; }
+.sidebar { width: 220px; background: var(--color-background-primary); border-right: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; flex-shrink: 0; }
+.sidebar-logo { padding: 20px 16px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.sidebar-logo .brand { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+.sidebar-logo .sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.role-tabs { padding: 12px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; gap: 2px; }
+.role-btn { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--border-radius-md); border: none; background: none; cursor: pointer; font-size: 12px; color: var(--color-text-secondary); width: 100%; text-align: left; transition: background 0.15s; }
+.role-btn:hover { background: var(--color-background-secondary); }
+.role-btn.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; }
+.role-btn i { font-size: 15px; }
+.nav-section { padding: 8px; flex: 1; overflow-y: auto; }
+.nav-label { font-size: 10px; color: var(--color-text-tertiary); padding: 8px 10px 4px; letter-spacing: 0.05em; text-transform: uppercase; }
+.nav-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--border-radius-md); cursor: pointer; font-size: 13px; color: var(--color-text-secondary); transition: background 0.15s; }
+.nav-item:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+.nav-item.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; }
+.nav-item i { font-size: 15px; }
+.badge { font-size: 10px; background: var(--color-background-danger); color: var(--color-text-danger); padding: 1px 6px; border-radius: 10px; margin-left: auto; }
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.topbar { padding: 16px 24px; background: var(--color-background-primary); border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.topbar-title { font-size: 15px; font-weight: 500; }
+.topbar-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 1px; }
+.topbar-actions { display: flex; gap: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: none; cursor: pointer; font-size: 13px; color: var(--color-text-primary); transition: background 0.15s; }
+.btn:hover { background: var(--color-background-secondary); }
+.btn-primary { background: var(--color-text-primary); color: var(--color-background-primary); border-color: transparent; }
+.btn-primary:hover { opacity: 0.85; }
+.btn i { font-size: 15px; }
+.content { padding: 24px; flex: 1; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+.stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+.stat-val { font-size: 22px; font-weight: 500; }
+.stat-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 3px; }
+.section-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); margin-bottom: 16px; overflow: hidden; }
+.section-header { padding: 14px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: space-between; }
+.section-title { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.section-title i { font-size: 15px; color: var(--color-text-secondary); }
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 11px; color: var(--color-text-secondary); padding: 10px 20px; text-align: left; border-bottom: 0.5px solid var(--color-border-tertiary); font-weight: 400; }
+td { font-size: 13px; padding: 12px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--color-background-secondary); }
+.status-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 500; }
+.s-pending { background: var(--color-background-warning); color: var(--color-text-warning); }
+.s-progress { background: var(--color-background-info); color: var(--color-text-info); }
+.s-done { background: var(--color-background-success); color: var(--color-text-success); }
+.s-assigned { background: #EAF3DE; color: #3B6D11; }
+.modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.3); display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; z-index: 100; }
+.modal { background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); width: 520px; max-height: 80vh; overflow-y: auto; }
+.modal-head { padding: 18px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: space-between; }
+.modal-head h3 { font-size: 14px; font-weight: 500; }
+.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field label { font-size: 12px; color: var(--color-text-secondary); display: block; margin-bottom: 5px; }
+.field input, .field select, .field textarea { width: 100%; padding: 8px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); font-size: 13px; color: var(--color-text-primary); font-family: var(--font-sans); }
+.field textarea { resize: vertical; min-height: 70px; }
+.modal-foot { padding: 14px 20px; border-top: 0.5px solid var(--color-border-tertiary); display: flex; justify-content: flex-end; gap: 8px; }
+.mat-row { display: flex; align-items: center; gap: 10px; }
+.mat-row input { flex: 1; }
+.mat-row select { flex: 1.2; }
+.mat-label { font-size: 11px; color: var(--color-text-tertiary); width: 60px; text-align: right; }
+.timeline { padding: 20px; display: flex; flex-direction: column; gap: 0; }
+.tl-item { display: flex; gap: 14px; }
+.tl-dot-col { display: flex; flex-direction: column; align-items: center; }
+.tl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-background-info); border: 2px solid var(--color-text-info); flex-shrink: 0; margin-top: 3px; }
+.tl-dot.done { background: var(--color-text-success); border-color: var(--color-text-success); }
+.tl-dot.pending { background: var(--color-background-secondary); border-color: var(--color-border-secondary); }
+.tl-line { width: 1px; flex: 1; background: var(--color-border-tertiary); margin: 3px 0; min-height: 20px; }
+.tl-content { padding-bottom: 20px; flex: 1; }
+.tl-title { font-size: 13px; font-weight: 500; }
+.tl-meta { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.truck-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px; }
+.truck-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 14px; cursor: pointer; transition: border-color 0.15s; }
+.truck-card:hover { border-color: var(--color-border-primary); }
+.truck-card.selected { border-color: var(--color-border-info); background: var(--color-background-info); }
+.truck-name { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.truck-meta { font-size: 11px; color: var(--color-text-secondary); }
+.inv-bar { height: 5px; border-radius: 3px; background: var(--color-background-secondary); overflow: hidden; margin-top: 6px; }
+.inv-fill { height: 100%; background: var(--color-text-info); border-radius: 3px; }
+.inv-fill.low { background: var(--color-text-warning); }
+.inv-fill.crit { background: var(--color-text-danger); }
+.empty-state { text-align: center; padding: 48px 24px; color: var(--color-text-secondary); }
+.empty-state i { font-size: 32px; margin-bottom: 12px; display: block; }
+.tabs-row { display: flex; gap: 4px; padding: 8px 20px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.tab-btn { padding: 5px 12px; border-radius: var(--border-radius-md); border: none; background: none; font-size: 12px; cursor: pointer; color: var(--color-text-secondary); }
+.tab-btn.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; }
+.info-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.info-row:last-child { border-bottom: none; }
+.info-key { font-size: 12px; color: var(--color-text-secondary); width: 140px; flex-shrink: 0; }
+.info-val { font-size: 13px; }
+</style>
+
+<div class="app" id="app" style="position:relative;">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand"><i class="ti ti-building-factory-2" style="font-size:16px; vertical-align:-2px; margin-right:5px" aria-hidden="true"></i>BuildFlow</div>
+      <div class="sub">Materials Delivery System</div>
+    </div>
+    <div class="role-tabs">
+      <div style="font-size:10px; color:var(--color-text-tertiary); padding:2px 10px 5px; letter-spacing:.05em; text-transform:uppercase;">Role</div>
+      <button class="role-btn active" data-role="contractor" onclick="switchRole('contractor')"><i class="ti ti-hard-hat" aria-hidden="true"></i>Contractor</button>
+      <button class="role-btn" data-role="supplier" onclick="switchRole('supplier')"><i class="ti ti-building-warehouse" aria-hidden="true"></i>Supplier</button>
+      <button class="role-btn" data-role="dispatcher" onclick="switchRole('dispatcher')"><i class="ti ti-broadcast" aria-hidden="true"></i>Dispatcher</button>
+      <button class="role-btn" data-role="driver" onclick="switchRole('driver')"><i class="ti ti-truck" aria-hidden="true"></i>Truck Driver</button>
+    </div>
+    <div class="nav-section" id="sidebar-nav"></div>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-sub" id="topbar-sub">Contractor view</div>
+      </div>
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </div>
+    <div class="content" id="main-content"></div>
+  </div>
+</div>
+
+<script>
+const state = {
+  role: 'contractor',
+  view: 'dashboard',
+  modal: null,
+  selectedTruck: null,
+  orders: [
+    { id:'REQ-001', contractor:'Sunrise Constructions', site:'Bole Sub-city, Addis Ababa', materials:[{type:'Sand',qty:30,unit:'m³'},{type:'Gravel',qty:15,unit:'m³'}], status:'delivered', created:'2026-05-22', delivery:'2026-05-24', truck:'TR-04 · Abebe K.', contact:'Dawit Haile', note:'Main foundation pour' },
+    { id:'REQ-002', contractor:'Addis Build Co.', site:'Kirkos District, Addis Ababa', materials:[{type:'Aggregate 20mm',qty:50,unit:'m³'},{type:'Crushed Stone',qty:20,unit:'m³'}], status:'in-transit', created:'2026-05-25', delivery:'2026-05-26', truck:'TR-07 · Yonas T.', contact:'Alem Bekele', note:'Column casting' },
+    { id:'REQ-003', contractor:'Sunrise Constructions', site:'Lideta Sub-city, Addis Ababa', materials:[{type:'Gravel',qty:40,unit:'m³'}], status:'assigned', created:'2026-05-26', delivery:'2026-05-27', truck:'TR-02 · Biruk M.', contact:'Dawit Haile', note:'' },
+    { id:'REQ-004', contractor:'EthioHomes Ltd.', site:'Yeka Sub-city, Addis Ababa', materials:[{type:'Sand',qty:25,unit:'m³'},{type:'Aggregate 10mm',qty:10,unit:'m³'}], status:'pending', created:'2026-05-26', delivery:'2026-05-27', truck:'—', contact:'Sara Tesfaye', note:'Slab work' },
+    { id:'REQ-005', contractor:'Metro Builders', site:'Akaki Kality, Addis Ababa', materials:[{type:'Crushed Stone',qty:60,unit:'m³'}], status:'pending', created:'2026-05-26', delivery:'2026-05-28', truck:'—', contact:'Hana Girma', note:'Road base layer' },
+  ],
+  inventory: [
+    { name:'Sand', stock:420, unit:'m³', capacity:600, location:'Yard A' },
+    { name:'Gravel', stock:310, unit:'m³', capacity:500, location:'Yard A' },
+    { name:'Aggregate 20mm', stock:185, unit:'m³', capacity:400, location:'Yard B' },
+    { name:'Aggregate 10mm', stock:220, unit:'m³', capacity:400, location:'Yard B' },
+    { name:'Crushed Stone', stock:95, unit:'m³', capacity:300, location:'Yard C' },
+  ],
+  trucks: [
+    { id:'TR-01', driver:'Fikadu Alemu', plate:'AA 3-45612', capacity:'20 m³', status:'available', dist:'4.2 km', load:'Empty' },
+    { id:'TR-02', driver:'Biruk Mengesha', plate:'AA 2-78901', capacity:'25 m³', status:'assigned', dist:'7.1 km', load:'REQ-003' },
+    { id:'TR-03', driver:'Tigist Worku', plate:'AA 5-22334', capacity:'15 m³', status:'available', dist:'5.8 km', load:'Empty' },
+    { id:'TR-04', driver:'Abebe Kebede', plate:'AA 4-11098', capacity:'30 m³', status:'returning', dist:'12.3 km', load:'Empty' },
+    { id:'TR-05', driver:'Selamawit G.', plate:'AA 1-66543', capacity:'20 m³', status:'available', dist:'3.5 km', load:'Empty' },
+    { id:'TR-06', driver:'Mekonnen D.', plate:'AA 3-90087', capacity:'25 m³', status:'in-transit', dist:'9.0 km', load:'REQ-002' },
+    { id:'TR-07', driver:'Yonas Tadesse', plate:'AA 2-44321', capacity:'30 m³', status:'in-transit', dist:'11.5 km', load:'REQ-002' },
+  ],
+  viewingOrder: null,
+  assigningOrder: null,
+};
+
+const rolesNav = {
+  contractor: [
+    { id:'dashboard', icon:'ti-layout-dashboard', label:'Dashboard' },
+    { id:'new-order', icon:'ti-plus', label:'New Order' },
+    { id:'my-orders', icon:'ti-clipboard-list', label:'My Orders' },
+    { id:'track', icon:'ti-map-pin', label:'Track Delivery' },
+  ],
+  supplier: [
+    { id:'dashboard', icon:'ti-layout-dashboard', label:'Dashboard' },
+    { id:'requests', icon:'ti-inbox', label:'Incoming Requests', badge: () => state.orders.filter(o=>o.status==='pending').length },
+    { id:'inventory', icon:'ti-stack', label:'Inventory' },
+    { id:'trucks', icon:'ti-truck', label:'Truck Fleet' },
+  ],
+  dispatcher: [
+    { id:'dashboard', icon:'ti-layout-dashboard', label:'Dashboard' },
+    { id:'active-jobs', icon:'ti-radio', label:'Active Jobs' },
+    { id:'assign', icon:'ti-git-branch', label:'Assign Trucks' },
+    { id:'job-tickets', icon:'ti-receipt', label:'Job Tickets' },
+  ],
+  driver: [
+    { id:'dashboard', icon:'ti-layout-dashboard', label:'Dashboard' },
+    { id:'my-job', icon:'ti-clipboard-check', label:'My Job Ticket' },
+    { id:'confirm', icon:'ti-checkup-list', label:'Confirm Delivery' },
+    { id:'history', icon:'ti-history', label:'Trip History' },
+  ],
+};
+
+const statusLabel = { pending:'Pending', assigned:'Assigned', 'in-transit':'In Transit', delivered:'Delivered' };
+const statusClass = { pending:'s-pending', assigned:'s-assigned', 'in-transit':'s-progress', delivered:'s-done' };
+
+function pill(s) { return `<span class="status-pill ${statusClass[s]||'s-pending'}">${statusLabel[s]||s}</span>`; }
+function truckStatusPill(s) {
+  const cls = { available:'s-done', assigned:'s-assigned', 'in-transit':'s-progress', returning:'s-pending' };
+  return `<span class="status-pill ${cls[s]||'s-pending'}">${s}</span>`;
+}
+
+function switchRole(role) {
+  state.role = role;
+  state.view = 'dashboard';
+  renderSidebar();
+  renderTopbar();
+  renderContent();
+}
+
+function switchView(v) {
+  state.view = v;
+  renderSidebar();
+  renderTopbar();
+  renderContent();
+}
+
+function renderSidebar() {
+  const nav = rolesNav[state.role];
+  let html = '';
+  nav.forEach(item => {
+    const b = item.badge ? item.badge() : 0;
+    html += `<div class="nav-item${state.view===item.id?' active':''}" onclick="switchView('${item.id}')">
+      <i class="ti ${item.icon}" aria-hidden="true"></i> ${item.label}
+      ${b>0?`<span class="badge">${b}</span>`:''}
+    </div>`;
+  });
+  document.getElementById('sidebar-nav').innerHTML = html;
+
+  document.querySelectorAll('.role-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.role === state.role);
+  });
+}
+
+function renderTopbar() {
+  const nav = rolesNav[state.role];
+  const item = nav.find(n => n.id === state.view) || nav[0];
+  const roleLabels = { contractor:'Contractor portal', supplier:'Supplier dashboard', dispatcher:'Dispatcher panel', driver:'Driver view' };
+  document.getElementById('topbar-title').textContent = item.label;
+  document.getElementById('topbar-sub').textContent = roleLabels[state.role];
+
+  let actions = '';
+  if (state.role==='contractor' && state.view==='my-orders') actions = `<button class="btn btn-primary" onclick="openModal('new-order')"><i class="ti ti-plus" aria-hidden="true"></i> New Order</button>`;
+  if (state.role==='supplier' && state.view==='inventory') actions = `<button class="btn" onclick="openModal('update-inv')"><i class="ti ti-refresh" aria-hidden="true"></i> Update Stock</button>`;
+  if (state.role==='dispatcher' && state.view==='assign') actions = `<button class="btn btn-primary" onclick="doAssign()"><i class="ti ti-check" aria-hidden="true"></i> Confirm Assignment</button>`;
+  document.getElementById('topbar-actions').innerHTML = actions;
+}
+
+function renderContent() {
+  const el = document.getElementById('main-content');
+  const renders = {
+    contractor: { dashboard: contractorDash, 'new-order': newOrderView, 'my-orders': myOrdersView, track: trackView },
+    supplier: { dashboard: supplierDash, requests: requestsView, inventory: inventoryView, trucks: trucksView },
+    dispatcher: { dashboard: dispatcherDash, 'active-jobs': activeJobsView, assign: assignView, 'job-tickets': jobTicketsView },
+    driver: { dashboard: driverDash, 'my-job': myJobView, confirm: confirmView, history: driverHistoryView },
+  };
+  const fn = renders[state.role]?.[state.view];
+  el.innerHTML = fn ? fn() : '<div class="empty-state"><i class="ti ti-mood-empty" aria-hidden="true"></i>Nothing here yet</div>';
+}
+
+function contractorDash() {
+  const myOrders = state.orders.filter(o => ['Sunrise Constructions'].includes(o.contractor));
+  const inProgress = myOrders.filter(o=>o.status==='in-transit'||o.status==='assigned').length;
+  const done = myOrders.filter(o=>o.status==='delivered').length;
+  return `
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-val">${myOrders.length}</div><div class="stat-sub">All time</div></div>
+    <div class="stat-card"><div class="stat-label">In Progress</div><div class="stat-val">${inProgress}</div><div class="stat-sub">Active deliveries</div></div>
+    <div class="stat-card"><div class="stat-label">Delivered</div><div class="stat-val">${done}</div><div class="stat-sub">This week</div></div>
+    <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-val">${myOrders.filter(o=>o.status==='pending').length}</div><div class="stat-sub">Awaiting supplier</div></div>
+  </div>
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-clipboard-list" aria-hidden="true"></i>Recent orders</span><button class="btn" onclick="switchView('my-orders')">View all</button></div>
+    ${ordersTable(myOrders.slice(0,3), true)}
+  </div>
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-map-pin" aria-hidden="true"></i>Active delivery</span></div>
+    ${activeDeliveryCard()}
+  </div>`;
+}
+
+function activeDeliveryCard() {
+  const o = state.orders.find(o=>o.status==='in-transit');
+  if (!o) return '<div class="empty-state" style="padding:24px"><i class="ti ti-truck-off" aria-hidden="true"></i>No active deliveries</div>';
+  return `<div style="padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div><div style="font-size:13px;font-weight:500">${o.id} · ${o.site}</div><div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">${o.truck}</div></div>
+      ${pill(o.status)}
+    </div>
+    <div style="height:6px;border-radius:3px;background:var(--color-background-secondary);overflow:hidden">
+      <div style="width:65%;height:100%;background:var(--color-text-info);border-radius:3px"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--color-text-secondary)">
+      <span>Loaded & departed</span><span>ETA ~35 min</span><span>Delivered</span>
+    </div>
+    <div style="margin-top:16px;font-size:12px;color:var(--color-text-secondary)">
+      Materials: ${o.materials.map(m=>`${m.qty} ${m.unit} ${m.type}`).join(', ')}
+    </div>
+  </div>`;
+}
+
+function myOrdersView() {
+  const myOrders = state.orders.filter(o => ['Sunrise Constructions'].includes(o.contractor));
+  return `
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-clipboard-list" aria-hidden="true"></i>My orders</span><button class="btn btn-primary" onclick="openModal('new-order')"><i class="ti ti-plus" aria-hidden="true"></i> New order</button></div>
+    ${ordersTable(myOrders, true)}
+  </div>`;
+}
+
+function ordersTable(orders, showView) {
+  if (!orders.length) return '<div class="empty-state" style="padding:24px"><i class="ti ti-inbox" aria-hidden="true"></i>No orders yet</div>';
+  return `<table><thead><tr><th>Request ID</th><th>Site</th><th>Materials</th><th>Delivery date</th><th>Status</th>${showView?'<th></th>':''}</tr></thead><tbody>
+  ${orders.map(o=>`<tr>
+    <td style="font-weight:500">${o.id}</td>
+    <td style="color:var(--color-text-secondary)">${o.site.split(',')[0]}</td>
+    <td>${o.materials.map(m=>`${m.qty}${m.unit} ${m.type}`).join(', ')}</td>
+    <td>${o.delivery}</td>
+    <td>${pill(o.status)}</td>
+    ${showView?`<td><button class="btn" style="padding:4px 10px;font-size:12px" onclick="viewOrder('${o.id}')">View</button></td>`:''}
+  </tr>`).join('')}
+  </tbody></table>`;
+}
+
+function newOrderView() {
+  return `<div class="section-card" style="max-width:560px">
+    <div class="section-header"><span class="section-title"><i class="ti ti-plus" aria-hidden="true"></i>New delivery order</span></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field"><label>Project / site name</label><input type="text" value="Sunrise Tower A"></div>
+        <div class="field"><label>Contact person on site</label><input type="text" value="Dawit Haile"></div>
+      </div>
+      <div class="field"><label>Delivery site address</label><input type="text" value="Bole Sub-city, Addis Ababa"></div>
+      <div class="form-row">
+        <div class="field"><label>GPS latitude (optional)</label><input type="text" placeholder="9.0157"></div>
+        <div class="field"><label>GPS longitude (optional)</label><input type="text" placeholder="38.7636"></div>
+      </div>
+      <div class="field">
+        <label>Materials</label>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="mat-row"><select><option>Sand</option><option>Gravel</option><option>Aggregate 20mm</option><option>Aggregate 10mm</option><option>Crushed Stone</option></select><input type="number" value="30" style="width:70px"><span class="mat-label">m³</span></div>
+          <div class="mat-row"><select><option>Gravel</option><option>Sand</option><option>Aggregate 20mm</option><option>Aggregate 10mm</option><option>Crushed Stone</option></select><input type="number" value="15" style="width:70px"><span class="mat-label">m³</span></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Preferred delivery date</label><input type="date" value="2026-05-28"></div>
+        <div class="field"><label>Preferred time window</label><select><option>Morning (7:00–12:00)</option><option>Afternoon (12:00–17:00)</option><option>Anytime</option></select></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea placeholder="Any special instructions..."></textarea></div>
+      <button class="btn btn-primary" onclick="submitOrder()" style="align-self:flex-start"><i class="ti ti-send" aria-hidden="true"></i> Submit order</button>
+    </div>
+  </div>`;
+}
+
+function trackView() {
+  const active = state.orders.filter(o=>o.status==='in-transit'||o.status==='assigned');
+  return `
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-map-pin" aria-hidden="true"></i>Delivery tracking</span></div>
+    ${active.length===0?'<div class="empty-state" style="padding:32px"><i class="ti ti-truck-off" aria-hidden="true"></i>No active deliveries to track</div>':
+    active.map(o=>`
+    <div style="padding:16px 20px;border-bottom:0.5px solid var(--color-border-tertiary)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div><div style="font-weight:500;font-size:13px">${o.id} — ${o.site}</div><div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">Truck: ${o.truck} · Contact: ${o.contact}</div></div>
+        ${pill(o.status)}
+      </div>
+      <div class="timeline" style="padding:0">
+        ${[
+          { label:'Order submitted', meta:'2026-05-26 08:30', done:true },
+          { label:'Supplier confirmed', meta:'2026-05-26 09:05', done:true },
+          { label:'Truck assigned', meta:'2026-05-26 09:20', done:true },
+          { label:'Materials loaded', meta:'2026-05-26 10:15', done: o.status==='in-transit' },
+          { label:'En route to site', meta: o.status==='in-transit'?'In progress':'Pending', done: false },
+          { label:'Delivered & confirmed', meta:'Pending', done:false },
+        ].map((s,i,arr)=>`
+        <div class="tl-item">
+          <div class="tl-dot-col"><div class="tl-dot${s.done?' done':' pending'}"></div>${i<arr.length-1?'<div class="tl-line"></div>':''}</div>
+          <div class="tl-content" style="padding-bottom:${i<arr.length-1?'12px':'0'}"><div class="tl-title" style="font-size:12px">${s.label}</div><div class="tl-meta">${s.meta}</div></div>
+        </div>`).join('')}
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function supplierDash() {
+  const pending = state.orders.filter(o=>o.status==='pending').length;
+  const inTransit = state.orders.filter(o=>o.status==='in-transit').length;
+  const avail = state.trucks.filter(t=>t.status==='available').length;
+  return `
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Pending requests</div><div class="stat-val">${pending}</div><div class="stat-sub">Needs action</div></div>
+    <div class="stat-card"><div class="stat-label">In transit</div><div class="stat-val">${inTransit}</div><div class="stat-sub">Active now</div></div>
+    <div class="stat-card"><div class="stat-label">Trucks available</div><div class="stat-val">${avail}</div><div class="stat-sub">Ready to dispatch</div></div>
+    <div class="stat-card"><div class="stat-label">Delivered today</div><div class="stat-val">1</div><div class="stat-sub">Completed</div></div>
+  </div>
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-inbox" aria-hidden="true"></i>Pending requests</span><button class="btn" onclick="switchView('requests')">View all</button></div>
+    ${ordersTable(state.orders.filter(o=>o.status==='pending'), true)}
+  </div>
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-stack" aria-hidden="true"></i>Inventory summary</span></div>
+    ${inventoryTable()}
+  </div>`;
+}
+
+function requestsView() {
+  const all = [...state.orders].sort((a,b)=>{ const ord={pending:0,assigned:1,'in-transit':2,delivered:3};return ord[a.status]-ord[b.status]; });
+  return `<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-inbox" aria-hidden="true"></i>All requests</span></div>
+    <div class="tabs-row">
+      <button class="tab-btn active">All (${all.length})</button>
+      <button class="tab-btn">Pending (${all.filter(o=>o.status==='pending').length})</button>
+      <button class="tab-btn">Active (${all.filter(o=>o.status==='assigned'||o.status==='in-transit').length})</button>
+      <button class="tab-btn">Delivered (${all.filter(o=>o.status==='delivered').length})</button>
+    </div>
+    ${ordersTable(all, true)}
+  </div>`;
+}
+
+function inventoryView() {
+  return `<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-stack" aria-hidden="true"></i>Inventory levels</span><button class="btn" onclick="openModal('update-inv')"><i class="ti ti-refresh" aria-hidden="true"></i> Update stock</button></div>
+    ${inventoryTable()}
+  </div>`;
+}
+
+function inventoryTable() {
+  return `<table><thead><tr><th>Material</th><th>Location</th><th>Stock (m³)</th><th>Capacity</th><th>Level</th></tr></thead><tbody>
+  ${state.inventory.map(inv=>{
+    const pct = Math.round(inv.stock/inv.capacity*100);
+    const cls = pct<30?'crit':pct<60?'low':'';
+    return `<tr>
+      <td style="font-weight:500">${inv.name}</td>
+      <td style="color:var(--color-text-secondary)">${inv.location}</td>
+      <td>${inv.stock} / ${inv.capacity}</td>
+      <td>${inv.capacity} m³</td>
+      <td style="width:140px"><div class="inv-bar"><div class="inv-fill ${cls}" style="width:${pct}%"></div></div><div style="font-size:11px;color:var(--color-text-secondary);margin-top:3px">${pct}%</div></td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function trucksView() {
+  return `<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-truck" aria-hidden="true"></i>Truck fleet</span></div>
+    <table><thead><tr><th>Truck ID</th><th>Driver</th><th>Plate</th><th>Capacity</th><th>Distance to hub</th><th>Load</th><th>Status</th></tr></thead><tbody>
+    ${state.trucks.map(t=>`<tr>
+      <td style="font-weight:500">${t.id}</td>
+      <td>${t.driver}</td>
+      <td style="font-size:12px;color:var(--color-text-secondary)">${t.plate}</td>
+      <td>${t.capacity}</td>
+      <td>${t.dist}</td>
+      <td style="color:var(--color-text-secondary)">${t.load}</td>
+      <td>${truckStatusPill(t.status)}</td>
+    </tr>`).join('')}
+    </tbody></table>
+  </div>`;
+}
+
+function dispatcherDash() {
+  const active = state.orders.filter(o=>o.status==='in-transit');
+  const pending = state.orders.filter(o=>o.status==='pending');
+  return `
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Active trips</div><div class="stat-val">${active.length}</div><div class="stat-sub">En route now</div></div>
+    <div class="stat-card"><div class="stat-label">Unassigned</div><div class="stat-val">${pending.length}</div><div class="stat-sub">Needs truck</div></div>
+    <div class="stat-card"><div class="stat-label">Trucks available</div><div class="stat-val">${state.trucks.filter(t=>t.status==='available').length}</div><div class="stat-sub">Ready</div></div>
+    <div class="stat-card"><div class="stat-label">Completed today</div><div class="stat-val">1</div><div class="stat-sub">Delivered</div></div>
+  </div>
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-radio" aria-hidden="true"></i>Live fleet status</span></div>
+    <table><thead><tr><th>Truck</th><th>Driver</th><th>Status</th><th>Assignment</th><th>Distance</th></tr></thead><tbody>
+    ${state.trucks.map(t=>`<tr>
+      <td style="font-weight:500">${t.id}</td><td>${t.driver}</td><td>${truckStatusPill(t.status)}</td>
+      <td style="color:var(--color-text-secondary)">${t.load}</td><td>${t.dist}</td>
+    </tr>`).join('')}</tbody></table>
+  </div>`;
+}
+
+function activeJobsView() {
+  const active = state.orders.filter(o=>o.status==='in-transit'||o.status==='assigned');
+  return `<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-radio" aria-hidden="true"></i>Active jobs</span></div>
+    ${active.length===0?'<div class="empty-state" style="padding:32px"><i class="ti ti-checks" aria-hidden="true"></i>All deliveries complete</div>':
+    `<table><thead><tr><th>Request ID</th><th>Site</th><th>Truck</th><th>Materials</th><th>Status</th><th>ETA</th></tr></thead><tbody>
+    ${active.map(o=>`<tr>
+      <td style="font-weight:500">${o.id}</td>
+      <td>${o.site.split(',')[0]}</td>
+      <td>${o.truck}</td>
+      <td>${o.materials.map(m=>`${m.qty}${m.unit} ${m.type}`).join(', ')}</td>
+      <td>${pill(o.status)}</td>
+      <td style="color:var(--color-text-secondary)">~${Math.floor(Math.random()*40+15)} min</td>
+    </tr>`).join('')}</tbody></table>`}
+  </div>`;
+}
+
+function assignView() {
+  const pending = state.orders.filter(o=>o.status==='pending');
+  const available = state.trucks.filter(t=>t.status==='available');
+  return `
+  <div class="section-card" style="margin-bottom:16px">
+    <div class="section-header"><span class="section-title"><i class="ti ti-git-branch" aria-hidden="true"></i>Unassigned orders</span></div>
+    ${pending.length===0?'<div class="empty-state" style="padding:24px"><i class="ti ti-checks" aria-hidden="true"></i>All orders assigned</div>':
+    `<table><thead><tr><th>Request ID</th><th>Site</th><th>Materials</th><th>Date</th><th>Action</th></tr></thead><tbody>
+    ${pending.map(o=>`<tr>
+      <td style="font-weight:500">${o.id}</td>
+      <td>${o.site.split(',')[0]}</td>
+      <td>${o.materials.map(m=>`${m.qty}${m.unit} ${m.type}`).join(', ')}</td>
+      <td>${o.delivery}</td>
+      <td><button class="btn" style="font-size:12px;padding:4px 10px" onclick="startAssign('${o.id}')">Assign truck</button></td>
+    </tr>`).join('')}
+    </tbody></table>`}
+  </div>
+  <div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-truck" aria-hidden="true"></i>Available trucks (sorted by distance)</span></div>
+    <div class="truck-grid">
+      ${available.sort((a,b)=>parseFloat(a.dist)-parseFloat(b.dist)).map(t=>`
+      <div class="truck-card${state.selectedTruck===t.id?' selected':''}" onclick="selectTruck('${t.id}')">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="truck-name">${t.id} · ${t.driver}</div>
+          <i class="ti ti-truck" style="font-size:16px;color:var(--color-text-secondary)" aria-hidden="true"></i>
+        </div>
+        <div class="truck-meta">${t.plate} · ${t.capacity}</div>
+        <div class="truck-meta" style="margin-top:4px"><i class="ti ti-map-pin" style="font-size:13px;vertical-align:-1px" aria-hidden="true"></i> ${t.dist} from hub</div>
+        ${state.selectedTruck===t.id?`<div style="font-size:11px;color:var(--color-text-info);margin-top:6px;font-weight:500">Selected</div>`:''}
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function jobTicketsView() {
+  const assigned = state.orders.filter(o=>o.status==='assigned'||o.status==='in-transit');
+  return `<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-receipt" aria-hidden="true"></i>Job tickets issued</span></div>
+    ${assigned.length===0?'<div class="empty-state" style="padding:32px"><i class="ti ti-receipt-off" aria-hidden="true"></i>No job tickets yet</div>':
+    assigned.map(o=>`
+    <div style="padding:16px 20px;border-bottom:0.5px solid var(--color-border-tertiary)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="font-weight:500;font-size:13px">${o.id}</div>${pill(o.status)}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <div class="info-row"><span class="info-key">Site</span><span class="info-val">${o.site}</span></div>
+        <div class="info-row"><span class="info-key">Truck</span><span class="info-val">${o.truck}</span></div>
+        <div class="info-row"><span class="info-key">Contact on site</span><span class="info-val">${o.contact}</span></div>
+        <div class="info-row"><span class="info-key">Materials</span><span class="info-val">${o.materials.map(m=>`${m.qty} ${m.unit} ${m.type}`).join(', ')}</span></div>
+        <div class="info-row"><span class="info-key">Delivery date</span><span class="info-val">${o.delivery}</span></div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function driverDash() {
+  const myJob = state.orders.find(o=>o.status==='in-transit'&&o.truck.includes('TR-07'));
+  return `
+  <div class="stats-row" style="grid-template-columns:1fr 1fr;">
+    <div class="stat-card"><div class="stat-label">Active job</div><div class="stat-val">${myJob?'1':'0'}</div><div class="stat-sub">${myJob?myJob.id:'No active job'}</div></div>
+    <div class="stat-card"><div class="stat-label">Trips this week</div><div class="stat-val">4</div><div class="stat-sub">Completed</div></div>
+  </div>
+  ${myJob?`<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-clipboard-check" aria-hidden="true"></i>Current job</span></div>
+    <div style="padding:20px">
+      <div class="info-row"><span class="info-key">Request ID</span><span class="info-val" style="font-weight:500">${myJob.id}</span></div>
+      <div class="info-row"><span class="info-key">Deliver to</span><span class="info-val">${myJob.site}</span></div>
+      <div class="info-row"><span class="info-key">Contact</span><span class="info-val">${myJob.contact}</span></div>
+      <div class="info-row"><span class="info-key">Materials</span><span class="info-val">${myJob.materials.map(m=>`${m.qty} ${m.unit} ${m.type}`).join(', ')}</span></div>
+      <div class="info-row"><span class="info-key">Status</span><span class="info-val">${pill(myJob.status)}</span></div>
+      <button class="btn btn-primary" onclick="switchView('confirm')" style="margin-top:16px"><i class="ti ti-checkup-list" aria-hidden="true"></i> Confirm delivery</button>
+    </div>
+  </div>`:'<div class="section-card"><div class="empty-state" style="padding:32px"><i class="ti ti-checks" aria-hidden="true"></i>No active job assigned</div></div>'}`;
+}
+
+function myJobView() {
+  const myJob = state.orders.find(o=>o.truck.includes('TR-07')&&(o.status==='in-transit'||o.status==='assigned'));
+  if (!myJob) return `<div class="section-card"><div class="empty-state" style="padding:48px"><i class="ti ti-truck-off" aria-hidden="true"></i>No job assigned yet</div></div>`;
+  return `<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-receipt" aria-hidden="true"></i>Job ticket — ${myJob.id}</span>${pill(myJob.status)}</div>
+    <div style="padding:20px;display:flex;flex-direction:column;gap:0">
+      <div class="info-row"><span class="info-key">Request ID</span><span class="info-val" style="font-weight:500">${myJob.id}</span></div>
+      <div class="info-row"><span class="info-key">Pickup location</span><span class="info-val">Yard B, Supplier Stockpile</span></div>
+      <div class="info-row"><span class="info-key">Delivery site</span><span class="info-val">${myJob.site}</span></div>
+      <div class="info-row"><span class="info-key">Site contact</span><span class="info-val">${myJob.contact}</span></div>
+      <div class="info-row"><span class="info-key">Materials to carry</span><span class="info-val">${myJob.materials.map(m=>`${m.qty} ${m.unit} ${m.type}`).join('<br>')}</span></div>
+      <div class="info-row"><span class="info-key">Delivery date</span><span class="info-val">${myJob.delivery}</span></div>
+      ${myJob.note?`<div class="info-row"><span class="info-key">Notes</span><span class="info-val">${myJob.note}</span></div>`:''}
+    </div>
+  </div>`;
+}
+
+function confirmView() {
+  const myJob = state.orders.find(o=>o.truck.includes('TR-07')&&(o.status==='in-transit'||o.status==='assigned'));
+  if (!myJob) return `<div class="section-card"><div class="empty-state" style="padding:48px"><i class="ti ti-checks" aria-hidden="true"></i>Nothing to confirm</div></div>`;
+  return `<div class="section-card" style="max-width:500px">
+    <div class="section-header"><span class="section-title"><i class="ti ti-checkup-list" aria-hidden="true"></i>Confirm delivery — ${myJob.id}</span></div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:4px">Confirm actual quantities delivered:</div>
+      ${myJob.materials.map(m=>`
+      <div class="field" style="margin-bottom:0">
+        <label>${m.type}</label>
+        <div class="mat-row"><input type="number" value="${m.qty}" style="max-width:120px"><span class="mat-label">m³ actual</span></div>
+      </div>`).join('')}
+      <div class="field"><label>Weighbridge ticket / confirmation number</label><input type="text" placeholder="e.g. WB-20260526-042"></div>
+      <div class="field"><label>Delivery notes</label><textarea placeholder="Any adjustments or comments..."></textarea></div>
+      <button class="btn btn-primary" onclick="confirmDelivery('${myJob.id}')" style="align-self:flex-start"><i class="ti ti-check" aria-hidden="true"></i> Confirm & close delivery</button>
+    </div>
+  </div>`;
+}
+
+function driverHistoryView() {
+  const done = state.orders.filter(o=>o.status==='delivered');
+  return `<div class="section-card">
+    <div class="section-header"><span class="section-title"><i class="ti ti-history" aria-hidden="true"></i>Trip history</span></div>
+    ${ordersTable(done, false)}
+  </div>`;
+}
+
+function openModal(type) {
+  if (type==='new-order') {
+    showModal('New delivery order',`
+      <div class="form-row">
+        <div class="field"><label>Site name</label><input type="text" placeholder="e.g. Sunrise Tower A"></div>
+        <div class="field"><label>Contact person</label><input type="text" placeholder="On-site contact"></div>
+      </div>
+      <div class="field"><label>Delivery site address</label><input type="text" placeholder="Full address or GPS"></div>
+      <div class="field">
+        <label>Materials</label>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="mat-row"><select><option>Sand</option><option>Gravel</option><option>Aggregate 20mm</option><option>Aggregate 10mm</option><option>Crushed Stone</option></select><input type="number" placeholder="Qty" style="width:70px"><span class="mat-label">m³</span></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Preferred date</label><input type="date"></div>
+        <div class="field"><label>Time window</label><select><option>Morning (7–12)</option><option>Afternoon (12–17)</option><option>Anytime</option></select></div>
+      </div>
+    `, 'Submit order', ()=>submitOrder());
+  } else if (type==='update-inv') {
+    showModal('Update inventory stock', `
+      ${state.inventory.map(inv=>`
+      <div class="form-row" style="align-items:center">
+        <div class="field"><label>${inv.name}</label><input type="number" value="${inv.stock}" placeholder="Current stock in m³"></div>
+        <div class="field"><label>Yard / location</label><input type="text" value="${inv.location}"></div>
+      </div>`).join('')}
+    `, 'Save changes', ()=>closeModal());
+  }
+}
+
+function showModal(title, body, confirmLabel, onConfirm) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'modal-overlay';
+  overlay.onclick = (e)=>{ if(e.target===overlay) closeModal(); };
+  overlay.innerHTML = `<div class="modal">
+    <div class="modal-head"><h3>${title}</h3><button class="btn" style="padding:4px 8px" onclick="closeModal()"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+    <div class="modal-body">${body}</div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="(${onConfirm.toString()})()">${confirmLabel}</button>
+    </div>
+  </div>`;
+  document.getElementById('app').appendChild(overlay);
+}
+
+function closeModal() {
+  const el = document.getElementById('modal-overlay');
+  if (el) el.remove();
+}
+
+function viewOrder(id) {
+  const o = state.orders.find(x=>x.id===id);
+  if (!o) return;
+  showModal(`Order detail — ${o.id}`,`
+    <div class="info-row"><span class="info-key">Status</span><span class="info-val">${pill(o.status)}</span></div>
+    <div class="info-row"><span class="info-key">Contractor</span><span class="info-val">${o.contractor}</span></div>
+    <div class="info-row"><span class="info-key">Site</span><span class="info-val">${o.site}</span></div>
+    <div class="info-row"><span class="info-key">Contact</span><span class="info-val">${o.contact}</span></div>
+    <div class="info-row"><span class="info-key">Materials</span><span class="info-val">${o.materials.map(m=>`${m.qty} ${m.unit} ${m.type}`).join(', ')}</span></div>
+    <div class="info-row"><span class="info-key">Delivery date</span><span class="info-val">${o.delivery}</span></div>
+    <div class="info-row"><span class="info-key">Truck assigned</span><span class="info-val">${o.truck}</span></div>
+    ${o.note?`<div class="info-row"><span class="info-key">Notes</span><span class="info-val">${o.note}</span></div>`:''}
+  `, 'Close', ()=>closeModal());
+}
+
+function submitOrder() {
+  closeModal();
+  const newId = 'REQ-00' + (state.orders.length+1);
+  state.orders.push({ id:newId, contractor:'Sunrise Constructions', site:'New Site, Addis Ababa', materials:[{type:'Sand',qty:30,unit:'m³'}], status:'pending', created:'2026-05-26', delivery:'2026-05-28', truck:'—', contact:'Dawit Haile', note:'' });
+  renderSidebar();
+  switchView('my-orders');
+}
+
+function startAssign(orderId) {
+  state.assigningOrder = orderId;
+  state.selectedTruck = null;
+  switchView('assign');
+}
+
+function selectTruck(id) {
+  state.selectedTruck = id;
+  renderContent();
+}
+
+function doAssign() {
+  if (!state.assigningOrder || !state.selectedTruck) {
+    alert('Select a pending order and a truck first.');
+    return;
+  }
+  const order = state.orders.find(o=>o.id===state.assigningOrder);
+  const truck = state.trucks.find(t=>t.id===state.selectedTruck);
+  if (order && truck) {
+    order.status = 'assigned';
+    order.truck = `${truck.id} · ${truck.driver.split(' ')[0]} ${truck.driver.split(' ')[1][0]}.`;
+    truck.status = 'assigned';
+    truck.load = order.id;
+  }
+  state.assigningOrder = null;
+  state.selectedTruck = null;
+  renderSidebar();
+  renderContent();
+}
+
+function confirmDelivery(id) {
+  const order = state.orders.find(o=>o.id===id);
+  if (order) { order.status = 'delivered'; const truck = state.trucks.find(t=>t.load===id); if(truck){truck.status='returning';truck.load='Empty';} }
+  renderSidebar();
+  switchView('history');
+}
+
+renderSidebar();
+renderTopbar();
+renderContent();
+</script>
